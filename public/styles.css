@@ -41,7 +41,8 @@ h2 em, h1 em { font-style: italic; color: var(--y); }
 .nav-links { display: flex; gap: 22px; margin: 0 auto; }
 .nav-links a { color: var(--muted); font-size: 13.5px; }
 .nav-links a:hover, .nav-links a.on { color: var(--ink); }
-.nav-links .x { display: none; }
+.nav-links .x { display: inline-flex; align-items: center; }
+.nav-links .x svg { width: 15px; height: 15px; fill: currentColor; }
 .nav .btn { padding: 9px 18px; font-size: 13.5px; }
 .nav-burger { display: none; background: none; border: 0; color: var(--ink); padding: 6px 10px; cursor: pointer; }
 

@@ -13,7 +13,7 @@ const config = {
     name: env('BRAND_NAME', 'Britcoin'),
     ticker: env('TOKEN_TICKER', 'BRIT'),
     tagline: env('BRAND_TAGLINE', 'Hold the coin. Get paid in pounds.'),
-    xUrl: env('X_URL', ''),
+    xUrl: env('X_URL', 'https://x.com/mineBritcoin'),
     siteUrl: env('SITE_URL', ''),
   },
   rpcUrl: env('RPC_URL', 'https://api.mainnet-beta.solana.com'),

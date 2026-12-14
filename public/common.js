@@ -8,7 +8,7 @@ function navHtml(active) {
   const l = (href, t) => `<a href="${href}" class="${active === href ? 'on' : ''}">${t}</a>`;
   return `<header class="nav">
     <a class="logo" href="/">${MARK}<span data-brand>Britcoin</span></a>
-    <nav class="nav-links" id="navLinks">${l('/#how', 'How it works')}${l('/#tgbp', 'tGBP')}${l('/#calc', 'Calculator')}${l('/docs', 'Docs')}${l('/verify', 'Verify')}<a href="#" class="x" data-x target="_blank" rel="noopener">X</a></nav>
+    <nav class="nav-links" id="navLinks">${l('/#how', 'How it works')}${l('/#tgbp', 'tGBP')}${l('/#calc', 'Calculator')}${l('/docs', 'Docs')}${l('/verify', 'Verify')}<a href="#" class="x" data-x target="_blank" rel="noopener" aria-label="Britcoin on X">${XICON}</a></nav>
     <a class="btn white" href="/dashboard">Dashboard</a>
     <button class="nav-burger" aria-label="Menu" onclick="document.getElementById('navLinks').classList.toggle('open')">
       <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6"><path d="M3 7h14M3 13h14"/></svg></button>
@@ -17,7 +17,7 @@ function navHtml(active) {
 
 function footerHtml() {
   return `<footer>
-    <nav><a href="/dashboard">Dashboard</a><a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/verify">Verify</a><a href="/terms">Terms &amp; risk</a></nav>
+    <nav><a href="/dashboard">Dashboard</a><a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/verify">Verify</a><a href="/terms">Terms &amp; risk</a><a href="#" data-x target="_blank" rel="noopener">X</a></nav>
     <a class="tok" data-token-link target="_blank" rel="noopener" hidden>Token <code data-token-short></code> ↗</a>
   </footer>
   <p class="disc"><span data-brand>Britcoin</span> is an independent memecoin on Solana. It is not legal tender, not a stablecoin, and has nothing to do with the Bank of England, HM Treasury or the digital pound. tGBP is issued by BCP Technologies, which is not affiliated with this project. Payouts depend on trading volume and can be zero. Nothing here is financial advice.</p>`;
