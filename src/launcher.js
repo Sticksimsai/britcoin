@@ -4,7 +4,7 @@
 // vault: on the bonding curve and, once Pump.fun graduates the coin by itself, on PumpSwap. The
 // keeper collects that SOL each cycle, swaps it to tGBP and pays holders. Pump.fun sets the creator
 // fee rate (it varies with market cap); a SOL-paired coin cannot choose its own.
-const { PublicKey, LAMPORTS_PER_SOL } = require('@solana/web3.js');
+const { PublicKey, Keypair, LAMPORTS_PER_SOL } = require('@solana/web3.js');
 const { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } = require('@solana/spl-token');
 const config = require('./config');
 
@@ -20,12 +20,18 @@ async function preflight() {
   try { conn = chain.conn(); out.checks.rpc = { ok: true, slot: await conn.getSlot() }; }
   catch (e) { out.checks.rpc = { ok: false, error: e.message }; problem('RPC unreachable'); return out; }
 
+  // Same shape as the real holder snapshot (token accounts filtered by mint), against a mint that
+  // doesn't exist, so it returns nothing and costs the RPC next to nothing.
   try {
-    await conn.getProgramAccounts(TOKEN_2022_PROGRAM_ID, { filters: [{ dataSize: 1 }], dataSlice: { offset: 0, length: 0 } });
+    const probe = Keypair.generate().publicKey.toBase58();
+    for (const [programId, extra] of [[TOKEN_2022_PROGRAM_ID, []], [TOKEN_PROGRAM_ID, [{ dataSize: 165 }]]]) {
+      await conn.getProgramAccounts(programId, { filters: [{ memcmp: { offset: 0, bytes: probe } }, ...extra], dataSlice: { offset: 0, length: 0 } });
+    }
     out.checks.rpc.holderScans = true;
-  } catch {
+  } catch (e) {
     out.checks.rpc.holderScans = false;
-    problem('RPC_URL does not allow holder scans (getProgramAccounts). Use a Helius mainnet URL.');
+    out.checks.rpc.holderScanError = String(e.message || e).slice(0, 200);
+    problem('RPC_URL does not allow holder scans (getProgramAccounts): ' + out.checks.rpc.holderScanError);
   }
 
   try {
