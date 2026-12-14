@@ -714,3 +714,6 @@ h1, h2, h3, h4 { letter-spacing: -.015em; }
 .steps-m i.on { background: var(--red); color: #fff; }
 .box .mult { color: var(--red); }
 .close2 > div { border-top: 2px solid var(--red); }
+
+.mk-img { width: 26px; height: 26px; border-radius: 50%; display: block; }
+.seal { background: url(/img/britcoin-token.png) center/cover; color: transparent; }

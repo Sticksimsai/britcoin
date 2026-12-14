@@ -3,7 +3,7 @@ const App = { cfg: null };
 
 const XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.25h3.4l-7.4 8.46L23 21.75h-6.8l-5.3-6.95-6.1 6.95H1.4l7.9-9.05L1 2.25h7l4.8 6.35 5.4-6.35Zm-1.2 17.5h1.9L7.1 4.15H5.1l11.9 15.6Z"/></svg>';
 
-const MARK = '<span class="mk">£</span>';
+const MARK = '<img class="mk-img" src="/favicon.png" alt="" width="26" height="26">';
 function navHtml(active) {
   const l = (href, t) => `<a href="${href}" class="${active === href ? 'on' : ''}">${t}</a>`;
   return `<header class="nav">
