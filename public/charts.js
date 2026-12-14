@@ -14,11 +14,11 @@ const Charts = (() => {
     const id = 'g' + Math.random().toString(36).slice(2, 7);
     const defs = mk('defs', {});
     const lg = mk('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
-    lg.append(mk('stop', { offset: 0, 'stop-color': '#cfe6c1', 'stop-opacity': .35 }), mk('stop', { offset: 1, 'stop-color': '#cfe6c1', 'stop-opacity': 0 }));
+    lg.append(mk('stop', { offset: 0, 'stop-color': '#1d5a45', 'stop-opacity': .35 }), mk('stop', { offset: 1, 'stop-color': '#1d5a45', 'stop-opacity': 0 }));
     defs.append(lg); svg.append(defs);
     for (let i = 0; i <= gridLines; i++) {
       const y = pt + (i / gridLines) * (H - pt - pb);
-      svg.append(mk('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(255,255,255,.06)', 'stroke-dasharray': '3 4' }));
+      svg.append(mk('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(18,64,47,.1)', 'stroke-dasharray': '3 4' }));
       const t = mk('text', { x: W - pr + 8, y: y + 4, fill: '#5f5c55', 'font-size': 10 });
       t.textContent = fmtY(max - (i / gridLines) * (max - min)); svg.append(t);
     }
@@ -26,7 +26,7 @@ const Charts = (() => {
     let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
     for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2; d += `C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
     svg.append(mk('path', { d: `${d}L${X(values.length - 1)},${H - pb}L${X(0)},${H - pb}Z`, fill: `url(#${id})` }));
-    const line = mk('path', { d, fill: 'none', stroke: '#cfe6c1', 'stroke-width': 2, 'stroke-linejoin': 'round', style: 'filter:drop-shadow(0 0 6px rgba(255,205,0,.6))' });
+    const line = mk('path', { d, fill: 'none', stroke: '#1d5a45', 'stroke-width': 2, 'stroke-linejoin': 'round', style: 'filter:drop-shadow(0 0 6px rgba(255,205,0,.6))' });
     svg.append(line);
     const len = line.getTotalLength ? null : 0;
     [0, Math.floor(values.length / 2), values.length - 1].forEach((i) => {
@@ -34,8 +34,8 @@ const Charts = (() => {
       const t = mk('text', { x: X(i), y: H - 6, fill: '#5f5c55', 'font-size': 10, 'text-anchor': i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle' });
       t.textContent = values[i].x; svg.append(t);
     });
-    const cross = mk('line', { y1: pt, y2: H - pb, stroke: 'rgba(178,222,168,.4)', 'stroke-dasharray': '3 3', opacity: 0 });
-    const dot = mk('circle', { r: 4.5, fill: '#cfe6c1', stroke: '#0b241d', 'stroke-width': 2, opacity: 0 });
+    const cross = mk('line', { y1: pt, y2: H - pb, stroke: 'rgba(29,90,69,.4)', 'stroke-dasharray': '3 3', opacity: 0 });
+    const dot = mk('circle', { r: 4.5, fill: '#1d5a45', stroke: '#f3f6ec', 'stroke-width': 2, opacity: 0 });
     svg.append(cross, dot); host.append(svg);
     const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; host.append(tip);
     const show = (i) => {
@@ -61,8 +61,8 @@ const Charts = (() => {
     const max = Math.max(...pairs.map((p) => Math.max(p.a, p.b))) || 1, bw = W / pairs.length;
     pairs.forEach((p, i) => {
       const x = i * bw, ha = (p.a / max) * (H - pb - 6), hb = (p.b / max) * (H - pb - 6);
-      const r1 = mk('rect', { x: x + bw * .16, y: H - pb, width: bw * .3, height: 0, rx: 2, fill: 'rgba(255,255,255,.14)' });
-      const r2 = mk('rect', { x: x + bw * .5, y: H - pb, width: bw * .3, height: 0, rx: 2, fill: '#cfe6c1' });
+      const r1 = mk('rect', { x: x + bw * .16, y: H - pb, width: bw * .3, height: 0, rx: 2, fill: 'rgba(18,64,47,.2)' });
+      const r2 = mk('rect', { x: x + bw * .5, y: H - pb, width: bw * .3, height: 0, rx: 2, fill: '#1d5a45' });
       svg.append(r1, r2);
       setTimeout(() => {
         [[r1, ha], [r2, hb]].forEach(([r, h]) => { r.style.transition = 'all .9s cubic-bezier(.3,.7,.2,1)'; r.setAttribute('y', H - pb - h); r.setAttribute('height', h); });
