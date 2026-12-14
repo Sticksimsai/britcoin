@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: britcoin
+    runtime: node
+    plan: starter # keep it always-on: the 15-minute keeper runs inside this service
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BRAND_NAME
+        value: Britcoin
+      - key: TOKEN_TICKER
+        value: BRIT
+      - key: GBP_MINT # tGBP (Tokenised GBP) on Solana; check it against tokenisedgbp.com
+        value: 2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW
+      - key: CYCLE_MINUTES
+        value: "15"
+      - key: KEEPER_IN_PROCESS
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: britcoin-db
+          property: connectionString
+      - key: ADMIN_KEY
+        generateValue: true
+      # Set these in the dashboard (never commit them):
+      - key: RPC_URL # Helius mainnet URL
+        sync: false
+      - key: TREASURY_SECRET # optional: leave blank and the server creates the treasury wallet itself
+        sync: false
+      - key: TOKEN_MINT # blank until launch; /admin fills it in
+        sync: false
+      - key: JUP_API_KEY # optional, free at portal.jup.ag (SOL -> tGBP swaps)
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: X_URL
+        sync: false
+
+databases:
+  - name: britcoin-db
+    plan: basic-256mb

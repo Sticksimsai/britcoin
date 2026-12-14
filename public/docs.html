@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs — Britcoin</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=20">
+</head>
+<body>
+<div class="frame"><div class="frame-in"><main class="page">
+  <h1>How <span data-brand>Britcoin</span> works</h1>
+  <p class="sub">Everything it does, in plain terms. If this page and the chain ever disagree, the chain is right.</p>
+
+  <div class="docs">
+    <aside id="toc">
+      <a href="#intro">What it is</a><a href="#funding">Cycles and fees</a><a href="#split">How it is split</a>
+      <a href="#hold">The hold bonus</a><a href="#eligible">Who is paid</a><a href="#tgbp">About tGBP</a>
+      <a href="#guarantees">Safeguards</a><a href="#params">Settings</a><a href="#contracts">Addresses</a>
+    </aside>
+    <article>
+      <h2 id="intro">What it is</h2>
+      <p><span data-ticker>$BRIT</span> is a fixed-supply Solana coin launched on Pump.fun and paired with SOL. The wallet that created it, the treasury, receives Pump.fun's creator fee on every trade. Britcoin swaps those fees to tGBP, a pound sterling stablecoin, and sends them to the people holding the coin.</p>
+      <p>Britcoin does not set the fee. Pump.fun does, and the rate changes with the coin's market cap. When the bonding curve fills, Pump.fun moves the coin to PumpSwap by itself and the creator fee keeps being paid there.</p>
+
+      <h2 id="funding">Cycles and fees</h2>
+      <p>A cycle runs every <b data-cycle-min>15</b> minutes, which is <b id="dPerDay">96</b> cycles a day. Each cycle the keeper:</p>
+      <ol>
+        <li>collects the SOL waiting in the treasury's Pump.fun and PumpSwap creator vaults,</li>
+        <li>swaps it to tGBP through Jupiter,</li>
+        <li>reads the treasury's tGBP balance and subtracts what is already owed to holders,</li>
+        <li>treats only what is left as this cycle's payout,</li>
+        <li>reads every holder's balance from the chain and splits the payout.</li>
+      </ol>
+      <p>tGBP has little liquidity on Solana, so the keeper checks the price before every swap. If swapping would move the price by more than <b id="dImpact">1.5%</b>, or the amount is above <b id="dMaxSwap">5</b> SOL, the rest waits for the next cycle. Fees that are waiting stay in the treasury as SOL and are shown on the <a href="/verify">Verify</a> page.</p>
+      <p>A small part of the fees is kept as SOL when the treasury runs low, to pay network fees and to open tGBP accounts for new holders.</p>
+
+      <h2 id="split">How it is split</h2>
+      <p>Your share of a cycle is your balance divided by the eligible supply at the moment of the snapshot.</p>
+      <div class="formula">your payout = cycle's tGBP × (your balance ÷ eligible supply) × multiplier</div>
+      <p>In auto mode (the default) the multiplier is 1 and tGBP is sent to your wallet every cycle. Small amounts are held and added to the next cycle until they reach <b id="dMinPay">£0.05</b> if you already have a tGBP account, or <b id="dMinNew">£1</b> if one has to be opened for you (opening it costs the treasury about 0.002 SOL). Nothing is lost; it arrives a little later.</p>
+      <p>Splitting your coins across several wallets does not change what you earn, but each wallet has to reach the minimum on its own.</p>
+
+      <h2 id="hold">The hold bonus</h2>
+      <p>Switch to hold mode on the dashboard and your tGBP builds up instead of being sent. For each cycle you hold without selling, the bonus grows by <b id="dStep">5%</b>, up to <b id="dCap">30%</b> after <b id="dMax">6</b> cycles (<b id="dMaxMin">90</b> minutes). Claim whenever you like; the bonus is paid on top of what built up.</p>
+      <ul>
+        <li>Selling or moving coins out of the wallet restarts the bonus count. What has built up is kept.</li>
+        <li>Claiming restarts the count too.</li>
+        <li>Switching back to auto sends what has built up with the next cycle, without the bonus.</li>
+      </ul>
+      <p>Bonuses are paid from a reserve. Up to <b id="dRes">15%</b> of each cycle goes into it, but only as much as hold-mode balances need. A bonus can never be larger than the reserve.</p>
+
+      <h2 id="eligible">Who is paid</h2>
+      <p>Every wallet holding <span data-ticker>$BRIT</span> at the snapshot<span id="dMinHold"></span>. Left out automatically: the bonding curve, liquidity pools, any account not owned by a normal wallet, and the treasury itself.</p>
+
+      <h2 id="tgbp">About tGBP</h2>
+      <p>tGBP (Tokenised GBP) is issued by BCP Technologies, a UK firm on the FCA's cryptoasset register. That registration covers anti-money-laundering supervision; it is not a guarantee of the token. The issuer says each tGBP is backed one-to-one by pounds held in cash, money market funds and bonds, and publishes reserve reports.</p>
+      <p>To turn tGBP into pounds you can swap it on a Solana exchange or sell it on a centralised exchange that lists it. Redeeming directly with the issuer needs an account with them.</p>
+      <p>The issuer can freeze tGBP accounts. If your wallet cannot receive tGBP, your share stays owed to you and is tried again every cycle, on its own, so it never delays anyone else.</p>
+      <p>Britcoin is not connected to BCP Technologies, the Bank of England, HM Treasury or the digital pound.</p>
+      <p>tGBP mint on Solana: <code data-gbp-mint></code></p>
+
+      <h2 id="guarantees">Safeguards</h2>
+      <ul>
+        <li><b>Never more than collected.</b> A cycle only spends tGBP that is in the treasury and not already owed.</li>
+        <li><b>Paid once.</b> Every transfer and swap is signed and its signature saved before it is sent, so a restart checks what landed instead of guessing.</li>
+        <li><b>Public.</b> The treasury and every payout transaction are visible on chain. See <a href="/verify">Verify</a>.</li>
+      </ul>
+      <p>The keeper is a server holding the treasury's key. It is not a smart contract, so payouts depend on that server running and on the people who operate it.</p>
+
+      <h2 id="params">Settings</h2>
+      <table class="params" id="paramTable"></table>
+
+      <h2 id="contracts">Addresses</h2>
+      <table class="params" id="addrTable"></table>
+    </article>
+  </div>
+</main></div></div>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const c = await boot('/docs');
+  const set = (id, v) => (document.getElementById(id).textContent = v);
+  set('dPerDay', c.cyclesPerDay); set('dMinPay', fmt.gbp(c.minPayoutGbp)); set('dMinNew', fmt.gbp(c.minPayoutNewAtaGbp)); set('dImpact', c.maxSwapImpactBps / 100 + '%'); set('dMaxSwap', c.maxSwapSol);
+  set('dStep', Math.round(c.holdBonusStep * 100) + '%'); set('dCap', Math.round(c.holdBonusCap * 100) + '%');
+  set('dMax', c.maxBonusCycles); set('dMaxMin', c.maxBonusCycles * c.cycleMinutes); set('dRes', c.bonusReserveBps / 100 + '%');
+  if (c.minHolding > 0) set('dMinHold', ` with at least ${fmt.num(c.minHolding)} tokens`);
+  const rows = [['Cycle length', c.cycleMinutes + ' min'], ['Cycles per day', c.cyclesPerDay], ['Hold bonus per cycle', '+' + Math.round(c.holdBonusStep * 100) + '%'],
+    ['Hold bonus cap', '+' + Math.round(c.holdBonusCap * 100) + '% (' + c.maxBonusCycles + ' cycles)'], ['Minimum holding', c.minHolding ? fmt.num(c.minHolding) : 'None'],
+    ['Smallest payout', fmt.gbp(c.minPayoutGbp)], ['Smallest payout, new tGBP account', fmt.gbp(c.minPayoutNewAtaGbp)], ['Largest price move allowed on a swap', c.maxSwapImpactBps / 100 + '%'], ['Most SOL swapped per cycle', c.maxSwapSol + ' SOL'], ['Paid in', c.gbpSymbol]];
+  document.getElementById('paramTable').innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const link = (a, kind = 'account') => a ? `<a href="https://solscan.io/${kind}/${a}" target="_blank" rel="noopener">${fmt.short(a)} ↗</a>` : '<span class="muted">at launch</span>';
+  const addrs = [['Coin', link(c.tokenMint, 'token')], ['tGBP', link(c.gbpMint, 'token')], ['Treasury', link(c.treasury)], ['Trade', c.tradeUrl ? `<a href="${c.tradeUrl}" target="_blank" rel="noopener">Pump.fun ↗</a>` : '<span class="muted">at launch</span>']];
+  document.getElementById('addrTable').innerHTML = addrs.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  // highlight current section
+  const links = [...document.querySelectorAll('#toc a')];
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('article h2').forEach((h) => io.observe(h));
+})();
+</script>
+</body>
+</html>

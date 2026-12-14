@@ -1,0 +1,30 @@
+{
+  "name": "britcoin",
+  "version": "1.0.0",
+  "description": "Hold BRIT, get paid in pounds: Pump.fun creator fees swapped to tGBP and paid to holders every 15 minutes (Solana)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "keeper": "node src/keeper.js",
+    "keeper:force": "node src/keeper.js --force",
+    "launch": "node scripts/launch.js",
+    "launch:send": "node scripts/launch.js --send",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@pump-fun/pump-sdk": "^4.3.1",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bn.js": "^5.2.5",
+    "bs58": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "tweetnacl": "^1.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

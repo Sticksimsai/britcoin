@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Control room — Britcoin</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=20">
+<style>
+  .chk { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .chk:last-child { border-bottom: 0; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .dot.ok { background: rgba(63, 208, 122, .15); color: var(--green); }
+  .dot.bad { background: rgba(255, 93, 93, .15); color: var(--red); }
+  .dot.wait { background: rgba(255, 210, 31, .15); color: var(--y); }
+  .chk small { display: block; color: var(--muted); font-size: 12.5px; }
+  .chk code, .kv code { font-family: var(--mono); font-size: 12.5px; color: var(--y); word-break: break-all; }
+  .kv { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .kv span:first-child { color: var(--muted); }
+  input.adm { width: 100%; background: rgba(255,255,255,.03); border: 1px solid var(--line-2); border-radius: 12px; color: var(--ink); font: 500 15px var(--mono); padding: 12px 14px; outline: none; margin: 8px 0 12px; }
+  input.adm:focus { border-color: var(--y); }
+  .log { font: 12.5px var(--mono); color: var(--muted); white-space: pre-wrap; background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-height: 220px; overflow: auto; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="frame"><div class="frame-in"><main class="page">
+  <span class="label">Control room</span>
+  <h1>Launch &amp; <em>keeper</em></h1>
+  <p class="sub">Everything Britcoin needs to go live, checked against the chain. Nothing here moves funds until you confirm.</p>
+
+  <div id="login" class="panel" style="max-width:520px">
+    <div class="k2">Admin key (the ADMIN_KEY you set on Render)</div>
+    <input class="adm" id="key" type="password" autocomplete="current-password">
+    <button class="btn yellow" id="go">Open control room</button>
+    <p class="fine" id="loginErr"></p>
+  </div>
+
+  <div id="room" hidden>
+    <div class="grid-2" style="margin-top:0">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:28px">Launch checklist</h3><button class="btn" id="refresh" style="padding:7px 14px;font-size:13px">Re-check</button></div>
+        <div id="checks" style="margin-top:10px"></div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:28px">Treasury</h3>
+        <p class="muted" style="font-size:13.5px;margin:6px 0 10px">Creates the coin, collects its Pump.fun creator fees in SOL, swaps them to tGBP and pays holders. Fund it with SOL for launch, network fees and new tGBP accounts (≈0.002 SOL each).</p>
+        <div id="tre"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn" id="copyTre" style="padding:8px 14px;font-size:13px">Copy address</button>
+          <button class="btn" id="export" style="padding:8px 14px;font-size:13px">Back up private key</button>
+        </div>
+        <div id="exportBox"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel" id="launchPanel">
+        <h3 style="font-size:28px">Launch <span data-ticker>$BRIT</span></h3>
+        <div id="launchInfo" style="margin-top:10px"></div>
+        <div id="launchForm">
+          <div class="k2" style="margin-top:16px">Type <b class="gold" id="phrase">LAUNCH BRIT</b> to confirm. This creates the coin on Pump.fun (paired with SOL) on mainnet, with the treasury as its creator. It can't be undone.</div>
+          <input class="adm" id="confirm" autocomplete="off">
+          <button class="btn yellow" id="launch" disabled>Launch now</button>
+        </div>
+        <div class="log" id="launchLog" hidden></div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:28px">Keeper</h3>
+        <div id="keeper" style="margin-top:10px"></div>
+        <button class="btn" id="runNow" style="margin-top:14px;padding:8px 14px;font-size:13px">Run a cycle now</button>
+        <div class="log" id="runLog" hidden></div>
+      </div>
+    </div>
+  </div>
+</main></div></div>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await boot('/admin');
+  const el = (id) => document.getElementById(id);
+  let key = sessionStorage.getItem('brit:ak') || '';
+  const phrase = `LAUNCH ${cfg.brand.ticker}`;
+  el('phrase').textContent = phrase;
+
+  async function call(path, body) {
+    const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    return j;
+  }
+  const row = (ok, title, detail = '') => `<div class="chk"><span class="dot ${ok === true ? 'ok' : ok === false ? 'bad' : 'wait'}">${ok === true ? '✓' : ok === false ? '!' : '…'}</span><div>${title}${detail ? `<small>${detail}</small>` : ''}</div><span></span></div>`;
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+
+  let st;
+  async function refresh() {
+    el('checks').innerHTML = row(null, 'Checking the chain…');
+    st = await call('/api/admin/status');
+    const c = st.preflight.checks || {};
+    const t = c.treasury || {};
+    el('checks').innerHTML = [
+      row(st.database, 'Postgres connected', st.database ? 'State and the treasury key survive redeploys' : 'Add DATABASE_URL (britcoin-db → Internal Database URL) on Render'),
+      row(c.rpc?.ok && c.rpc?.holderScans, 'RPC ready for holder scans', c.rpc?.ok ? `${st.rpcHost}${c.rpc.holderScans ? '' : ' refuses getProgramAccounts: set RPC_URL to your Helius mainnet URL'}` : 'RPC unreachable'),
+      row(!st.treasuryError && !t.error, 'Treasury wallet', st.treasuryError || t.error || `${st.treasurySource === 'generated' ? 'Generated by the server, stored encrypted' : 'From TREASURY_SECRET'}`),
+      row(t.sol >= 0.1, 'Treasury funded', t.sol != null ? `${t.sol.toFixed(4)} SOL (need ≥ 0.1 to launch; keep extra for payouts)` : '—'),
+      row(c.venue ? c.venue.ok : null, 'Pump.fun, paired with SOL', c.venue ? (c.venue.ok ? 'Creator fees go to the treasury; Pump.fun sets the rate' : c.venue.error) : 'Checked once the RPC responds'),
+      row(c.gbp ? c.gbp.ok && c.gbp.official : null, 'Payout coin: tGBP', c.gbp ? (c.gbp.ok ? `${c.gbp.official ? 'Expected mint' : 'NOT the expected mint'} · ${c.gbp.decimals} decimals · ${c.gbp.program}${c.gbp.freezeAuthority ? ' · issuer can freeze accounts' : ''}` : c.gbp.error) : 'Checked once the RPC responds'),
+      row(c.swap ? c.swap.ok : null, 'SOL swaps to tGBP at a fair price (Jupiter)', c.swap ? (c.swap.error || `${c.swap.probeSol} SOL → £${c.swap.gbpOut.toFixed(2)} · price impact ${(c.swap.impactBps / 100).toFixed(2)}% (limit ${(c.swap.limitBps / 100).toFixed(2)}%)${c.swap.route ? ' · via ' + c.swap.route : ''}`) : 'Checked once the RPC responds'),
+      ...(st.preflight.warnings || []).map((w) => row(null, 'Note', w)),
+    ].join('');
+    el('tre').innerHTML = t.address ? kv('Address', `<code>${t.address}</code>`) + kv('SOL', fmt.num(t.sol, 4)) + kv('tGBP', t.gbp != null ? fmt.gbp(t.gbp) : '—') + kv('Fees waiting to swap', fmt.num(st.feeCarrySol, 4) + ' SOL') + kv('Explorer', `<a href="https://solscan.io/account/${t.address}" target="_blank" rel="noopener">Solscan ↗</a>`) : `<p class="muted">${st.treasuryError || t.error || 'Not available yet'}</p>`;
+    el('copyTre').onclick = () => t.address && copy(t.address, 'Treasury address copied');
+
+    if (st.launched) {
+      el('launchForm').hidden = true;
+      el('launchInfo').innerHTML = kv('Status', '<span class="pill ok">Live</span>') + kv('Coin', `<code>${st.tokenMint}</code>`) + kv('Venue', 'Pump.fun · paired with SOL') +
+        (st.launch?.sig ? kv('Launch tx', `<a href="https://solscan.io/tx/${st.launch.sig}" target="_blank" rel="noopener">view ↗</a>`) : '') + kv('Trade', `<a href="${st.tradeUrl}" target="_blank" rel="noopener">Pump.fun ↗</a>`);
+    } else {
+      el('launchInfo').innerHTML = kv('Name / ticker', `${cfg.brand.name} / ${cfg.brand.ticker}`) + kv('Metadata', `<a href="${st.metadataUri}" target="_blank" rel="noopener">${st.metadataUri.replace(/^https?:\/\//, '')}</a>`) + kv('Pair', `${cfg.brand.ticker} / SOL on Pump.fun · creator fees paid out as tGBP`) +
+        (st.preflight.ready ? kv('Ready', '<span class="pill ok">All checks passed</span>') : kv('Blocking', `<span style="color:var(--red);text-align:right">${st.preflight.problems.length} issue${st.preflight.problems.length > 1 ? 's' : ''}</span>`));
+      el('launch').disabled = !(st.preflight.ready && el('confirm').value.trim() === phrase);
+    }
+    const k = st.keeper;
+    el('keeper').innerHTML = kv('State', st.launched ? '<span class="pill ok">Running every 15 min</span>' : '<span class="pill">Waiting for launch</span>') + kv('Cycles run', fmt.num(st.cycles)) + kv('Pending transfers', st.pending) +
+      kv('Last run', k?.lastRunAt ? fmt.ago(k.lastRunAt) : '—') +
+      kv('Pool', k?.pool ? (k.pool.stage === 'graduated' ? '<span class="pill ok">Graduated to PumpSwap</span>' : `Bonding curve · ${Math.round((k.pool.progress || 0) * 100)}% to graduation`) : '—') +
+      kv('Treasury SOL', k?.lowSol != null ? `<span style="color:var(--red)">${k.lowSol.toFixed(4)} — top up, payouts paused</span>` : k?.sol != null ? fmt.num(k.sol, 4) : '—') +
+      kv('Fees', k?.feeErrors?.length ? `<span style="color:var(--red)">${k.feeErrors.join('; ')}</span>` : 'collected and swapped') +
+      kv('Last error', k?.lastError ? `<span style="color:var(--red)">${k.lastError}</span>` : 'none');
+  }
+
+  el('confirm').oninput = () => { el('launch').disabled = !(st?.preflight?.ready && el('confirm').value.trim() === phrase); };
+  el('launch').onclick = async () => {
+    el('launch').disabled = true; el('launch').textContent = 'Launching…';
+    el('launchLog').hidden = false; el('launchLog').textContent = 'Creating the coin on Pump.fun…';
+    try {
+      const r = await call('/api/admin/launch', { confirm: el('confirm').value.trim() });
+      el('launchLog').textContent = `Launched.\nCoin: ${r.tokenMint}\nTrade: https://pump.fun/coin/${r.tokenMint}\nTx: ${r.sig}\n\nThe site is now live. Payouts start at the next 15-minute boundary.`;
+      toast('Launched'); refresh();
+    } catch (e) { el('launchLog').textContent = 'Not launched: ' + e.message; el('launch').textContent = 'Launch now'; el('launch').disabled = false; }
+  };
+  el('runNow').onclick = async () => {
+    el('runLog').hidden = false; el('runLog').textContent = 'Running…';
+    try { el('runLog').textContent = JSON.stringify(await call('/api/admin/run', {}), null, 2); refresh(); } catch (e) { el('runLog').textContent = e.message; }
+  };
+  el('export').onclick = async () => {
+    if (!confirm('Show the treasury private key on screen? Anyone who sees it can take the funds.')) return;
+    try {
+      const r = await call('/api/admin/export-key', { confirm: 'EXPORT' });
+      el('exportBox').innerHTML = `<div class="note" style="margin-top:14px">Save this somewhere safe and offline (for example import it into Phantom). It is not shown again unless you ask.<br><code style="display:block;margin-top:8px;word-break:break-all">${r.secretKey}</code></div>`;
+    } catch (e) { toast(e.message); }
+  };
+  el('refresh').onclick = () => refresh().catch((e) => toast(e.message));
+
+  async function enter() {
+    try { await refresh(); sessionStorage.setItem('brit:ak', key); el('login').hidden = true; el('room').hidden = false; }
+    catch (e) { el('loginErr').textContent = e.message; sessionStorage.removeItem('brit:ak'); }
+  }
+  el('go').onclick = () => { key = el('key').value.trim(); enter(); };
+  el('key').onkeydown = (e) => { if (e.key === 'Enter') el('go').click(); };
+  if (key) enter();
+  setInterval(() => { if (!el('room').hidden) refresh().catch(() => {}); }, 60000);
+})();
+</script>
+</body>
+</html>

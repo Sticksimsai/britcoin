@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Britcoin</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=20">
+</head>
+<body>
+<div class="frame"><div class="frame-in"><main class="page">
+  <span class="label">Dashboard<span id="previewTag"></span></span>
+  <h1>Your pounds</h1>
+  <p class="sub">Connect a wallet to see your share, what you've been paid, and switch between auto payouts and hold mode.</p>
+
+  <div class="grid-3">
+    <div class="panel stat"><div class="k">Next distribution</div><div class="v mono" id="sNext">--:--</div><div class="s">every <span data-cycle-min>15</span> minutes</div></div>
+    <div class="panel stat"><div class="k">Last cycle</div><div class="v mono" id="sLast">—</div><div class="s" id="sLastSub">tGBP to holders</div></div>
+    <div class="panel stat"><div class="k">Treasury</div><div class="v mono" id="sTre">—</div><div class="s" id="sTreSub">tGBP waiting for the next cycle</div></div>
+  </div>
+
+  <div id="connectView" class="panel connect-box" style="margin-top:16px">
+    <span class="seal">£</span>
+    <h3>Connect your wallet</h3>
+    <p>Phantom, Solflare and Backpack work. Reading your balance needs no signature.</p>
+    <button class="btn solid" id="connectBtn">Connect wallet <span class="arrow">→</span></button>
+  </div>
+
+  <div id="walletView" hidden>
+    <div class="grid-3" style="margin-top:16px">
+      <div class="panel stat"><div class="k">Your balance</div><div class="v mono" id="wBal">—</div><div class="s" id="wShare">—</div></div>
+      <div class="panel stat"><div class="k">Earning per cycle</div><div class="v mono" id="wPer">—</div><div class="s" id="wDay">—</div></div>
+      <div class="panel stat"><div class="k">Paid to you</div><div class="v mono" id="wPaid">—</div><div class="s" id="wPaidUsd">all time</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+          <div><span class="label" style="margin:0">Payout mode</span></div>
+          <div class="seg"><button data-mode="auto">Auto</button><button data-mode="hold">Hold</button></div>
+        </div>
+        <p class="muted" id="modeText" style="margin:18px 0 0"></p>
+        <div id="holdBox" hidden>
+          <div class="meter" id="meter"></div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px" class="muted"><span id="streakText"></span><span class="mono gold" id="multText"></span></div>
+          <div class="row" style="margin-top:18px"><span class="muted">Accrued</span><span class="mono" id="wAcc">—</span></div>
+          <div class="row"><span class="muted">Hold bonus</span><span class="mono gold" id="wBonus">—</span></div>
+          <div class="row"><span>Claim now</span><span class="mono" id="wClaim" style="font-size:18px">—</span></div>
+          <button class="btn solid" id="claimBtn" style="margin-top:16px;width:100%;justify-content:center">Claim pounds</button>
+        </div>
+        <div id="autoBox">
+          <div class="row" style="margin-top:14px"><span class="muted">Waiting to send</span><span class="mono" id="wOwed">—</span></div>
+          <p class="fine" style="margin-top:10px">Tiny shares are held back until they're worth more than a network fee, then sent with the next cycle.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="label">Recent payouts</span>
+        <div id="recent"><p class="muted">No payouts yet. Your first one arrives with the next cycle you hold through.</p></div>
+        <div class="note" style="margin-top:20px">Can't see your pounds? Add tGBP to your wallet. Mint:<br><code class="mono" style="font-size:12px;word-break:break-all" data-gbp-mint></code></div>
+        <p style="margin:16px 0 0;font-size:13.5px"><a href="#" id="disconnect" class="muted">Disconnect <span id="wAddr" class="mono"></span></a></p>
+      </div>
+    </div>
+  </div>
+</main></div></div>
+
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const cfg = await boot('/dashboard');
+  const el = (id) => document.getElementById(id);
+  let stats, me;
+
+  async function loadStats() {
+    stats = await api('/api/stats');
+    el('previewTag').innerHTML = stats.prelaunch ? '<span class="preview-tag">Launching soon</span>' : '';
+    el('sLast').textContent = stats.lastCycle ? fmt.gold(stats.lastCycle.toHolders, 6) : '—';
+    el('sLastSub').textContent = stats.lastCycle ? `tGBP to ${fmt.num(stats.lastCycle.eligibleCount)} holders` : 'No cycles yet';
+    el('sTre').textContent = fmt.gold(stats.treasuryGbp, 6);
+    el('sTreSub').textContent = `incl. ${fmt.gold(stats.bonusReserve, 4)} hold-bonus reserve`;
+  }
+  setInterval(() => { if (stats) el('sNext').textContent = fmt.clock(stats.nextAt - Date.now()); if (stats && Date.now() > stats.nextAt + 20000) { loadStats(); if (Wallet.address) loadMe(); } }, 1000);
+
+  async function loadMe() {
+    me = await api('/api/wallet/' + Wallet.address);
+    const px = null;
+    el('wBal').textContent = fmt.num(me.balance, 2);
+    el('wShare').textContent = `${fmt.pct(me.share)} of eligible supply`;
+    el('wPer').textContent = fmt.gold(me.estPerCycle, 8);
+    el('wDay').textContent = `≈ ${fmt.gold(me.estPerCycle * cfg.cyclesPerDay, 6)} tGBP a day` + (px ? ` (${fmt.usd(me.estPerCycle * cfg.cyclesPerDay * px)})` : '');
+    el('wPaid').textContent = fmt.gold(me.paid, 6);
+    el('wPaidUsd').textContent = 'tGBP, all time';
+    el('wOwed').textContent = fmt.gold(me.owed, 8) + ' tGBP';
+    el('wAcc').textContent = fmt.gold(me.accrued ?? 0, 8);
+    el('wBonus').textContent = '+' + fmt.gold(me.bonus ?? 0, 8);
+    el('wClaim').textContent = fmt.gold(me.claimable, 8) + ' tGBP';
+    el('claimBtn').disabled = !(me.claimable > 0);
+    const streak = Math.min(me.streak, cfg.maxBonusCycles);
+    el('meter').innerHTML = Array.from({ length: cfg.maxBonusCycles }, (_, i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('');
+    el('streakText').textContent = streak >= cfg.maxBonusCycles ? 'Full bonus reached' : `${streak} of ${cfg.maxBonusCycles} cycles · ${(cfg.maxBonusCycles - streak) * cfg.cycleMinutes} min to max`;
+    el('multText').textContent = me.multiplier.toFixed(2) + '×';
+    setMode(me.mode);
+    el('recent').innerHTML = me.recent?.length ? me.recent.map((r) => `<div class="row"><span class="muted">${fmt.ago(r.at)}</span>
+      <a class="mono" href="https://solscan.io/tx/${r.sig}" target="_blank" rel="noopener">+${fmt.gold(r.amount, 8)} tGBP ↗</a></div>`).join('')
+      : '<p class="muted">No payouts yet. Your first one arrives with the next cycle you hold through.</p>';
+  }
+
+  function setMode(m) {
+    document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+    el('holdBox').hidden = m !== 'hold'; el('autoBox').hidden = m !== 'auto';
+    el('modeText').textContent = m === 'auto'
+      ? 'Your share is sent to your wallet as tGBP every cycle. Nothing to do.'
+      : `Your share builds up here instead. Each cycle you hold adds ${Math.round(cfg.holdBonusStep * 100)}%, up to ${Math.round(cfg.holdBonusCap * 100)}%. Selling or claiming restarts the count.`;
+  }
+
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = async () => {
+    const mode = b.dataset.mode;
+    if (mode === me?.mode) return;
+    if (mode === 'auto' && me?.bonus > 0 && !confirm('Switching to auto forfeits your unclaimed hold bonus. Claim first to keep it. Switch anyway?')) return;
+    try { const signed = await Wallet.sign('mode:' + mode); await api('/api/mode', { ...signed, mode }); toast(mode === 'hold' ? 'Hold mode on. Your bonus starts next cycle.' : 'Auto payouts on.'); await loadMe(); }
+    catch (e) { toast(e.message); }
+  });
+
+  el('claimBtn').onclick = async () => {
+    el('claimBtn').disabled = true; el('claimBtn').textContent = 'Waiting for signature…';
+    try { const signed = await Wallet.sign('claim'); el('claimBtn').textContent = 'Sending…';
+      const r = await api('/api/claim', signed); toast(r.ok ? `Sent ${fmt.gold(r.amount, 8)} tGBP` : 'Sent, confirming on chain…'); }
+    catch (e) { toast(e.message); }
+    el('claimBtn').textContent = 'Claim pounds'; loadMe();
+  };
+
+  async function connect() {
+    try { await Wallet.connect(); el('wAddr').textContent = fmt.short(Wallet.address); el('connectView').hidden = true; el('walletView').hidden = false; await loadMe(); }
+    catch (e) { toast(e.message); }
+  }
+  el('connectBtn').onclick = connect;
+  el('disconnect').onclick = async (e) => { e.preventDefault(); await Wallet.disconnect(); el('connectView').hidden = false; el('walletView').hidden = true; };
+
+  await loadStats();
+  if (localStorage.getItem('brit:w') && Wallet.provider()) {
+    try { const r = await Wallet.provider().connect({ onlyIfTrusted: true }); if (r) connect(); } catch {}
+  }
+})();
+</script>
+</body>
+</html>

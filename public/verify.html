@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify — Britcoin</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=20">
+</head>
+<body>
+<div class="frame"><div class="frame-in"><main class="page">
+  <span class="label">Verify<span id="previewTag"></span></span>
+  <h1>Every cycle, on chain</h1>
+  <p class="sub">Each row is one cycle. Fees is the SOL collected from Pump.fun, tGBP in is what that bought since the last cycle; every payout batch links to its Solana transaction.</p>
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="panel stat"><div class="k">Cycles run</div><div class="v mono" id="vCycles">—</div></div>
+    <div class="panel stat"><div class="k">Distributed to date</div><div class="v mono" id="vDist">—</div><div class="s">tGBP</div></div>
+    <div class="panel stat"><div class="k">Treasury</div><div class="v mono" id="vTre">—</div><div class="s"><a href="#" id="vTreLink" target="_blank" rel="noopener">open on Solscan ↗</a></div></div>
+  </div>
+  <div class="feed">
+    <table><thead><tr><th>Cycle</th><th>Time</th><th>Fees (SOL)</th><th>tGBP in</th><th class="hide-sm">To reserve</th><th>Paid out</th><th class="hide-sm">Wallets</th><th>Transactions</th></tr></thead><tbody id="vBody"></tbody></table>
+  </div>
+</main></div></div>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const c = await boot('/verify');
+  const el = (id) => document.getElementById(id);
+  if (c.treasury) el('vTreLink').href = 'https://solscan.io/account/' + c.treasury; else el('vTreLink').remove();
+  async function load() {
+    const [s, { cycles }] = await Promise.all([api('/api/stats'), api('/api/cycles?limit=200')]);
+    el('previewTag').innerHTML = s.prelaunch ? '<span class="preview-tag">Launching soon</span>' : '';
+    el('vCycles').textContent = fmt.num(s.cycles); el('vDist').textContent = fmt.gold(s.distributed, 4); el('vTre').textContent = fmt.gold(s.treasuryGbp, 6);
+    el('vBody').innerHTML = cycles.map((x) => `<tr><td>#${x.id}</td><td class="muted">${new Date(x.at).toLocaleString()}</td>
+      <td class="muted">${x.claimedSol ? fmt.num(x.claimedSol, 4) : "—"}</td><td class="gold">${fmt.gold(x.funded, 4)}</td><td class="hide-sm muted">${fmt.gold(x.toReserve, 6)}</td><td>${fmt.gold(x.distributed, 6)}</td>
+      <td class="hide-sm">${fmt.num(x.payoutCount)}</td>
+      <td>${x.txs?.length ? x.txs.map((t, i) => `<a href="https://solscan.io/tx/${t}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ') : `<span class="muted">${(x.payoutCount ? 'pending' : 'none due')}</span>`}
+      ${x.feeClaim ? ` · <a href="https://solscan.io/tx/${x.feeClaim}" target="_blank" rel="noopener">fee claim</a>` : ''}</td></tr>`).join('')
+      || (s.prelaunch ? '<tr><td colspan="7" class="muted">Cycles start after launch.</td></tr>' : '<tr><td colspan="7" class="muted">No cycles yet.</td></tr>');
+  }
+  load(); setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
